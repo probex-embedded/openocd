@@ -2534,7 +2534,7 @@ If this is not set, the product name is not used during device selection.
 Specifies the @var{serial_string} of the adapter to use.
 If this command is not specified, serial strings are not checked.
 Only the following adapter drivers use the serial string from this command:
-arm-jtag-ew, cmsis_dap, esp_usb_jtag, ft232r, ftdi, hpm_probex, hla (stlink, ti-icdi), jlink, kitprog, opendus,
+arm-jtag-ew, cmsis_dap, esp_usb_jtag, ft232r, ftdi, probex-probe, hla (stlink, ti-icdi), jlink, kitprog, opendus,
 openjtag, osbdm, presto, rlink, st-link, usb_blaster (ublast2), usbprog, vsllink, xds110.
 
 For jlink adapters, the @var{serial_string} is also compared
@@ -2646,21 +2646,21 @@ emulation is not used for the CH347F dedicated output on pin 8.
 
 @end deffn
 
-@deffn {Interface Driver} {hpm_probex}
-HPM Probe X USB adapter. Its default @option{direct} mode uses the probe's
+@deffn {Interface Driver} {probex-probe}
+ProbeX USB adapter. Its default @option{direct} mode uses the probe's
 high-level RISC-V debug protocol and requires exactly one configured TAP,
 whose ID is checked against the firmware-discovered IDCODE. It supports physical four-wire JTAG and two-wire
 cJTAG OScan1 when the probe firmware supports the selected transport. Use a
-RISC-V target and source @file{interface/hpm-prober.cfg} before the target
+RISC-V target and source @file{interface/probex-probe.cfg} before the target
 configuration. Select cJTAG before initialization, for example:
 
 @example
-source [find interface/hpm-prober.cfg]
-hpm_probex transport cjtag
+source [find interface/probex-probe.cfg]
+probex-probe transport cjtag
 adapter speed 1000
 @end example
 
-@deffn {Config Command} {hpm_probex transport} jtag|cjtag|wch-sdi|wch-rvswd|wch-rvswd-from-sdi
+@deffn {Config Command} {probex-probe transport} jtag|cjtag|wch-sdi|wch-rvswd|wch-rvswd-from-sdi
 Select the physical transport. The default is @option{jtag}.
 WCH transports require direct mode and one logical TAP without an expected
 IDCODE. Use @option{wch-rvswd-from-sdi} for a dual-wire target that starts in
@@ -2669,7 +2669,7 @@ and applies @command{adapter speed} within the same USB session. On clean
 shutdown, OpenOCD switches the target back to SDI. Use @option{wch-rvswd} to attach to an already switched target.
 @end deffn
 
-@deffn {Config Command} {hpm_probex mode} direct|raw
+@deffn {Config Command} {probex-probe mode} direct|raw
 Select the OpenOCD access path before @command{init}. The default is
 @option{direct}. Select @option{raw} to force OpenOCD's standard JTAG scans
 over the probe's raw JTAG tunnel, even when high-level firmware features are
@@ -2688,7 +2688,7 @@ The probe does not control physical TRST/SRST pins in
 either mode.
 @end deffn
 
-@deffn {Command} {hpm_probex sequence_queue} [on|off]
+@deffn {Command} {probex-probe sequence_queue} [on|off]
 Enable or disable direct JTAG queue encoding into the probe's sequence packets.
 The default is @option{on}. This affects raw mode only and is used when the
 probe advertises sequence packet support. The @option{off} setting retains the
@@ -2697,17 +2697,17 @@ packed-cycle fallback regardless of this setting. With no argument, display the
 current setting. This command can be used after initialization.
 @end deffn
 
-@deffn {Config Command} {hpm_probex usb_pipeline} [on|off]
+@deffn {Config Command} {probex-probe usb_pipeline} [on|off]
 Keep up to two USB sequence requests in flight for independent scans within
 the native raw JTAG or cJTAG queue. Enable this before @command{init} with
-Probe X firmware that supports queued vendor OUT requests. Responses are
+ProbeX firmware that supports queued vendor OUT requests. Responses are
 processed in order. Sleep, transport reset and the end of the OpenOCD JTAG
 queue wait for all replies. On four-wire JTAG, this also enables packed raw
 DR41 batches when the probe supports packed cycles and has no dedicated DR41
 command. The default is @option{off}.
 @end deffn
 
-@deffn {Command} {hpm_probex dmi_batch} on|off
+@deffn {Command} {probex-probe dmi_batch} on|off
 Override automatic SBA v1 read batching. By default, batching follows the
 availability of compact scans on four-wire JTAG or the native sequence queue
 on cJTAG. Use @option{on} to allow queued reads on other raw paths, or
@@ -2722,7 +2722,7 @@ incrementing reads) @code{sbautoincrement}. Unsupported streaming settings
 use individual address-triggered reads.
 @end deffn
 
-@deffn {Config Command} {hpm_probex dr41_batch} on|off
+@deffn {Config Command} {probex-probe dr41_batch} on|off
 Before initialization, enable or disable grouping matching Idle-to-Idle 41-bit
 scans into one USB request. The default is @option{on}. Four-wire JTAG uses
 the all-clocks DR41 capability in raw JTAG tunnel version 1.4 or later.
@@ -2747,14 +2747,14 @@ implementation. A failed offloaded transfer is reported without replaying it,
 since the operation may already have had side effects. Register and
 run-control operations also use DMI transactions.
 
-@deffn {Command} {hpm_probex feature} [sba|progbuf|abstract [on|off]]
+@deffn {Command} {probex-probe feature} [sba|progbuf|abstract [on|off]]
 Query or control probe-side memory offload for each method at runtime. All
 three switches default to @option{on}; @option{off} uses OpenOCD's DMI
 implementation for that method. Without arguments, the command lists all
 switches. The displayed firmware status reports the capability advertised by
 the connected probe, not whether the current target supports the method. It
 is @option{unknown} until the probe's capabilities have been queried. These
-switches do not select raw JTAG scans; use @command{hpm_probex mode raw} for
+switches do not select raw JTAG scans; use @command{probex-probe mode raw} for
 that purpose.
 @end deffn
 @end deffn

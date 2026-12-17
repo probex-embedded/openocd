@@ -3683,7 +3683,7 @@ static int read_memory_bus_v1(struct target *target, const struct riscv_mem_acce
 		batch_limit = 32;
 		if (size == 4 && bscan_tunnel_ir_width == 0 &&
 				riscv_get_dmi_address_bits(target) == 7 &&
-				strcmp(adapter_driver->name, "hpm_probex") == 0) {
+				strcmp(adapter_driver->name, "probex-probe") == 0) {
 			/* Reserve a scan for the NOP that retrieves the last read. */
 			batch_limit = dr41_batch_scans - 1;
 		}
