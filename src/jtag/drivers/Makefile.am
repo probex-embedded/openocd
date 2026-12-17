@@ -108,8 +108,8 @@ endif
 if PRESTO
 DRIVERFILES += %D%/presto.c
 endif
-if HPM_PROBER
-DRIVERFILES += %D%/hpm_prober.c
+if PROBEX_PROBE
+DRIVERFILES += %D%/probex_probe.c
 endif
 
 if ESP_USB_JTAG
