@@ -1,3 +1,48 @@
+# ProbeX with OpenOCD
+
+This fork includes the `hpm_probex` USB adapter. The example uses ProbeX USB
+V2 firmware and an HPM5300-series RISC-V target over four-wire JTAG at 1 MHz.
+
+## Build on Debian or Ubuntu
+
+```sh
+sudo apt install git build-essential autoconf automake libtool pkg-config libusb-1.0-0-dev texinfo
+git clone --branch hpm-prober-integration-v2 https://github.com/probex-embedded/openocd.git
+cd openocd
+git submodule update --init jimtcl
+./bootstrap nosubmodule
+./configure --enable-internal-jimtcl --enable-hpm-probex
+make -j"$(nproc)"
+```
+
+## Start a debug session
+
+Connect ProbeX to the powered target and USB. Run the local binary from the
+repository root so the executable and scripts come from the same checkout.
+For a different chip, replace the [target script](tcl/target/hpmicro/hpm5300.cfg)
+with the matching file from [the target directory](tcl/target).
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg -f target/hpmicro/hpm5300.cfg
+```
+
+Once OpenOCD reports that it is listening on port 3333, open your ELF in
+RISC-V GDB and run `target extended-remote localhost:3333`.
+
+For two-wire cJTAG, use the following command instead. Both the target and
+the probe firmware must support cJTAG.
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg \
+  -c "hpm_probex transport cjtag" -f target/hpmicro/hpm5300.cfg
+```
+
+The [adapter script](tcl/interface/hpm-prober.cfg) selects JTAG by default.
+Direct mode delegates RISC-V DMI operations to ProbeX. To have OpenOCD
+generate scans, add `-c "hpm_probex mode raw"` before the target script.
+
+---
+
 # Welcome to OpenOCD
 
 OpenOCD provides on-chip programming and debugging support with a
