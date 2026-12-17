@@ -9,7 +9,7 @@ V2 firmware and an HPM5300-series RISC-V target over four-wire JTAG at 1 MHz.
 
 ```sh
 sudo apt install git build-essential autoconf automake libtool pkg-config libusb-1.0-0-dev texinfo
-git clone https://github.com/probex-embedded/openocd.git
+git clone --branch probex-probe https://github.com/probex-embedded/openocd.git
 cd openocd
 git submodule update --init jimtcl
 ./bootstrap nosubmodule
@@ -94,7 +94,7 @@ OpenOCD starts in SDI at 8 MHz, switches to short-frame RVSWD and restores SDI o
 
 ```sh
 sudo apt install git build-essential autoconf automake libtool pkg-config libusb-1.0-0-dev texinfo
-git clone https://github.com/probex-embedded/openocd.git
+git clone --branch probex-probe https://github.com/probex-embedded/openocd.git
 cd openocd
 git submodule update --init jimtcl
 ./bootstrap nosubmodule
