@@ -1,5 +1,7 @@
 # ProbeX with OpenOCD
 
+[简体中文](#probex-zh-cn)
+
 This fork includes the `hpm_probex` USB adapter. The example uses ProbeX USB
 V2 firmware and an HPM5300-series RISC-V target over four-wire JTAG at 1 MHz.
 
@@ -40,6 +42,45 @@ the probe firmware must support cJTAG.
 The [adapter script](tcl/interface/hpm-prober.cfg) selects JTAG by default.
 Direct mode delegates RISC-V DMI operations to ProbeX. To have OpenOCD
 generate scans, add `-c "hpm_probex mode raw"` before the target script.
+
+<a id="probex-zh-cn"></a>
+
+# 使用 ProbeX 与 OpenOCD 调试 RISC-V 目标
+
+[English](#probex-with-openocd)
+
+本分支提供 `hpm_probex` USB 适配器驱动。以下示例使用运行 ProbeX USB V2 固件的探针，通过 1 MHz 四线 JTAG 连接 HPM5300 系列 RISC-V 目标芯片。
+
+## 在 Debian 或 Ubuntu 上编译
+
+```sh
+sudo apt install git build-essential autoconf automake libtool pkg-config libusb-1.0-0-dev texinfo
+git clone --branch hpm-prober-integration-v2 https://github.com/probex-embedded/openocd.git
+cd openocd
+git submodule update --init jimtcl
+./bootstrap nosubmodule
+./configure --enable-internal-jimtcl --enable-hpm-probex
+make -j"$(nproc)"
+```
+
+## 启动调试会话
+
+将 ProbeX 接到已供电的目标板，并通过 USB 连接电脑。在仓库根目录运行以下命令，确保 OpenOCD 和配置脚本来自同一份源码。使用其他芯片时，请从[目标配置目录](tcl/target)选择对应的脚本，替换示例中的 [HPM5300 配置](tcl/target/hpmicro/hpm5300.cfg)。
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg -f target/hpmicro/hpm5300.cfg
+```
+
+看到 OpenOCD 开始监听端口 3333 后，在另一个终端用 RISC-V GDB 打开程序的 ELF 文件，然后在 GDB 中执行 `target extended-remote localhost:3333`。
+
+如果使用两线 cJTAG，请确认目标芯片和探针固件都支持 cJTAG，再改用以下命令启动 OpenOCD。
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg \
+  -c "hpm_probex transport cjtag" -f target/hpmicro/hpm5300.cfg
+```
+
+[适配器配置脚本](tcl/interface/hpm-prober.cfg)默认选择 JTAG。Direct 模式由 ProbeX 执行 RISC-V DMI 操作。若要由 OpenOCD 生成扫描序列，请在目标配置参数 `-f target/...` 之前加入 `-c "hpm_probex mode raw"`。
 
 ---
 
