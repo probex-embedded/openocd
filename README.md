@@ -43,9 +43,48 @@ The [adapter script](tcl/interface/hpm-prober.cfg) selects JTAG by default.
 Direct mode delegates RISC-V DMI operations to ProbeX. To have OpenOCD
 generate scans, add `-c "hpm_probex mode raw"` before the target script.
 
+## ARM SWD (STM32F4)
+
+Select the dedicated DAP driver before loading the target script. Skip `interface/hpm-prober.cfg` here because it selects JTAG. Replace the STM32F4 script to match your MCU.
+
+```sh
+./src/openocd -s tcl -c "adapter driver hpm_probex_dap" -c "transport select swd" \
+  -f target/stm32f4x.cfg -c "adapter speed 1000"
+```
+
+## WCH SDI / RVSWD
+
+Choose one command for the current target mode. Both interfaces use direct mode and one logical RISC-V TAP without an expected IDCODE. These examples configure debugging only.
+
+### Single-wire SDI at 8 MHz
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg \
+  -c "hpm_probex mode direct" -c "hpm_probex transport wch-sdi" -c "adapter speed 8000" \
+  -c "jtag newtap wch cpu -irlen 5" -c "target create wch.cpu riscv -tap wch.cpu"
+```
+
+### Two-wire RVSWD for a target already using short frames
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg \
+  -c "hpm_probex mode direct" -c "hpm_probex transport wch-rvswd" -c "adapter speed 8000" \
+  -c "jtag newtap wch cpu -irlen 5" -c "target create wch.cpu riscv -tap wch.cpu"
+```
+
+### Switch a compatible target from SDI to RVSWD
+
+OpenOCD starts in SDI at 8 MHz, switches to short-frame RVSWD and restores SDI on clean shutdown.
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg \
+  -c "hpm_probex mode direct" -c "hpm_probex transport wch-rvswd-from-sdi" -c "adapter speed 8000" \
+  -c "jtag newtap wch cpu -irlen 5" -c "target create wch.cpu riscv -tap wch.cpu"
+```
+
 <a id="probex-zh-cn"></a>
 
-# 使用 ProbeX 与 OpenOCD 调试 RISC-V 目标
+# 使用 ProbeX 与 OpenOCD 调试 ARM 和 RISC-V 目标
 
 [English](#probex-with-openocd)
 
@@ -81,6 +120,45 @@ make -j"$(nproc)"
 ```
 
 [适配器配置脚本](tcl/interface/hpm-prober.cfg)默认选择 JTAG。Direct 模式由 ProbeX 执行 RISC-V DMI 操作。若要由 OpenOCD 生成扫描序列，请在目标配置参数 `-f target/...` 之前加入 `-c "hpm_probex mode raw"`。
+
+## ARM SWD (STM32F4)
+
+先选择专用 DAP 驱动，再加载目标脚本。这里请跳过默认选择 JTAG 的 `interface/hpm-prober.cfg`。若使用其他芯片，请替换 STM32F4 脚本。
+
+```sh
+./src/openocd -s tcl -c "adapter driver hpm_probex_dap" -c "transport select swd" \
+  -f target/stm32f4x.cfg -c "adapter speed 1000"
+```
+
+## WCH SDI / RVSWD
+
+根据目标当前模式选择一条命令。两种接口都使用 Direct 模式，只声明一个逻辑 RISC-V TAP，不指定预期 IDCODE。以下示例仅配置调试连接。
+
+### 单线 SDI，8 MHz
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg \
+  -c "hpm_probex mode direct" -c "hpm_probex transport wch-sdi" -c "adapter speed 8000" \
+  -c "jtag newtap wch cpu -irlen 5" -c "target create wch.cpu riscv -tap wch.cpu"
+```
+
+### 两线 RVSWD，适用于已进入短帧模式的目标
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg \
+  -c "hpm_probex mode direct" -c "hpm_probex transport wch-rvswd" -c "adapter speed 8000" \
+  -c "jtag newtap wch cpu -irlen 5" -c "target create wch.cpu riscv -tap wch.cpu"
+```
+
+### 将支持切换的目标从 SDI 切换到 RVSWD
+
+OpenOCD 先以 8 MHz 建立 SDI 连接，再切换到短帧 RVSWD。正常关闭 OpenOCD 时会恢复 SDI。
+
+```sh
+./src/openocd -s tcl -f interface/hpm-prober.cfg \
+  -c "hpm_probex mode direct" -c "hpm_probex transport wch-rvswd-from-sdi" -c "adapter speed 8000" \
+  -c "jtag newtap wch cpu -irlen 5" -c "target create wch.cpu riscv -tap wch.cpu"
+```
 
 ---
 
