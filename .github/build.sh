@@ -47,7 +47,7 @@ elif [[ $platform == macos-* ]]; then
 	install_name_tool -id "@loader_path/$name" "lib/$name"
 	install_name_tool -change "$usb" "@executable_path/../lib/$name" bin/openocd
 	for file in "lib/$name" bin/openocd; do
-		lipo -verify_arch "${platform#macos-}" "$file"
+		lipo "$file" -verify_arch "${platform#macos-}"
 		codesign --force --sign - "$file"
 		codesign --verify "$file"
 		otool -L "$file"
