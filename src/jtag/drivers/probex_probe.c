@@ -47,7 +47,7 @@ static unsigned int max_payload = PROBEX_MAX_PAYLOAD;
 static unsigned int max_response_payload = PROBEX_MAX_PAYLOAD;
 static unsigned int raw_max_bits = PROBEX_RAW_LEGACY_BITS;
 static int failure;
-static int actual_khz = 1000;
+static unsigned int actual_khz = 1000;
 static uint32_t configured_hz;
 static uint8_t transport_type = 1;
 static bool wch_from_sdi;
@@ -1364,9 +1364,9 @@ static int probex_wch_switch_from_sdi(void)
 	return ERROR_OK;
 }
 
-static int probex_speed(int khz)
+static int probex_set_speed(unsigned int khz)
 {
-	if (khz <= 0 || khz > INT_MAX / 1000) {
+	if (khz == 0 || khz > INT_MAX / 1000) {
 		return ERROR_FAIL;
 	}
 	if (configured) {
@@ -1395,15 +1395,15 @@ static int probex_speed(int khz)
 		transport_type == 1 ? "JTAG" : "cJTAG", got);
 	return ERROR_OK;
 }
-static int probex_khz(int khz, int *speed)
+static int probex_convert_speed(unsigned int khz, unsigned int *speed)
 {
-	if (khz <= 0 || khz > INT_MAX / 1000) {
+	if (khz == 0 || khz > INT_MAX / 1000) {
 		return ERROR_FAIL;
 	}
 	*speed = khz;
 	return ERROR_OK;
 }
-static int probex_speed_div(int speed, int *khz)
+static int probex_get_real_speed(unsigned int speed, unsigned int *khz)
 {
 	(void)speed;
 	*khz = actual_khz;
@@ -1788,8 +1788,11 @@ struct adapter_driver probex_probe_adapter_driver = {
 	.name = "probex-probe",
 	.transport_ids = TRANSPORT_JTAG,
 	.transport_preferred_id = TRANSPORT_JTAG, .commands = probex_commands,
-	.init = probex_init, .quit = probex_quit, .speed = probex_speed,
-	.khz = probex_khz, .speed_div = probex_speed_div, .jtag_ops = &probex_jtag,
+	.init = probex_init, .quit = probex_quit,
+	.convert_speed = probex_convert_speed,
+	.set_speed = probex_set_speed,
+	.get_real_speed = probex_get_real_speed,
+	.jtag_ops = &probex_jtag,
 	.capabilities = &probex_capabilities, .riscv_debug_ops = &probex_riscv_debug_ops,
 };
 
@@ -1799,7 +1802,9 @@ struct adapter_driver probex_probe_arm_adapter_driver = {
 	.name = "probex-probe-dap",
 	.transport_ids = TRANSPORT_DAPDIRECT_SWD | TRANSPORT_DAPDIRECT_JTAG,
 	.transport_preferred_id = TRANSPORT_DAPDIRECT_SWD, .commands = probex_commands,
-	.init = probex_init, .quit = probex_quit, .speed = probex_speed,
-	.khz = probex_khz, .speed_div = probex_speed_div,
+	.init = probex_init, .quit = probex_quit,
+	.convert_speed = probex_convert_speed,
+	.set_speed = probex_set_speed,
+	.get_real_speed = probex_get_real_speed,
 	.dap_jtag_ops = &probex_arm_dap_ops, .dap_swd_ops = &probex_arm_dap_ops,
 };
