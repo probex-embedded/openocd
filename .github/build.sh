@@ -12,15 +12,20 @@ if [[ $platform == macos-* ]]; then
 	options+=(--disable-werror)
 else
 	jobs=$(nproc)
-	if [[ $platform == windows-x86_64 ]]; then
+	if [[ $platform == windows-* ]]; then
 		options+=(--disable-werror)
 	fi
+fi
+
+if [[ $platform == windows-arm64 ]]; then
+	export CC=clang
+	options+=(--build=aarch64-w64-mingw32)
 fi
 
 ./bootstrap nosubmodule
 ./configure "${options[@]}"
 make -j"$jobs"
-if [[ $platform == linux-x86_64 ]]; then
+if [[ $platform == linux-* ]]; then
 	make check
 fi
 
@@ -31,12 +36,20 @@ cd dist
 mv usr "openocd-$platform"
 cd "openocd-$platform"
 
-if [[ $platform == windows-x86_64 ]]; then
-	# Bundle runtime libraries from the UCRT64 toolchain.
-	ldd bin/openocd.exe | awk '$3 ~ /^\/ucrt64\/bin\// {print $3}' |
-		while read -r dll; do cp "$dll" bin/; done
+if [[ $platform == windows-* ]]; then
+	if [[ $platform == windows-arm64 ]]; then
+		cp "$MINGW_PREFIX/bin/libusb-1.0.dll" bin/
+		for file in bin/openocd.exe bin/*.dll; do
+			llvm-readobj --file-headers "$file" | grep 'IMAGE_FILE_MACHINE_ARM64'
+		done
+	else
+		ldd bin/openocd.exe | awk '$3 ~ /^\/ucrt64\/bin\// {print $3}' |
+			while read -r dll; do cp "$dll" bin/; done
+	fi
 	# Test without the toolchain DLLs on PATH.
 	export PATH=/usr/bin
+elif [[ $platform == linux-arm64 ]]; then
+	LC_ALL=C readelf -h bin/openocd | grep -E 'Machine: +AArch64'
 elif [[ $platform == macos-* ]]; then
 	# Resolve libusb relative to the executable even without Homebrew.
 	mkdir lib
@@ -64,7 +77,7 @@ bin/openocd -s share/openocd/scripts -c "adapter driver probex-probe-dap" \
 	-c "transport select swd" -f target/stm32f4x.cfg -c shutdown
 
 cd ..
-if [[ $platform == windows-x86_64 ]]; then
+if [[ $platform == windows-* ]]; then
 	zip -qr "packages/openocd-$platform.zip" "openocd-$platform"
 else
 	tar -czf "packages/openocd-$platform.tar.gz" "openocd-$platform"

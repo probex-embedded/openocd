@@ -27,7 +27,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           files=(
+            openocd-linux-arm64.tar.gz
             openocd-linux-x86_64.tar.gz
+            openocd-windows-arm64.zip
             openocd-windows-x86_64.zip
             openocd-macos-arm64.tar.gz
             openocd-macos-x86_64.tar.gz
