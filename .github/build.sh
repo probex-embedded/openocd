@@ -4,13 +4,22 @@ set -euo pipefail
 
 platform=$1
 options=(--prefix=/usr --enable-internal-jimtcl --enable-probex-probe)
-if [[ $platform == windows-x86_64 ]]; then
+if [[ $platform == macos-* ]]; then
+	jobs=$(sysctl -n hw.logicalcpu)
+	# Limit auto-detected Homebrew dependencies to the library we ship.
+	export PKG_CONFIG_LIBDIR="$(brew --prefix libusb)/lib/pkgconfig"
+	unset PKG_CONFIG_PATH
 	options+=(--disable-werror)
+else
+	jobs=$(nproc)
+	if [[ $platform == windows-x86_64 ]]; then
+		options+=(--disable-werror)
+	fi
 fi
 
 ./bootstrap nosubmodule
 ./configure "${options[@]}"
-make -j"$(nproc)"
+make -j"$jobs"
 if [[ $platform == linux-x86_64 ]]; then
 	make check
 fi
@@ -28,6 +37,25 @@ if [[ $platform == windows-x86_64 ]]; then
 		while read -r dll; do cp "$dll" bin/; done
 	# Test without the toolchain DLLs on PATH.
 	export PATH=/usr/bin
+elif [[ $platform == macos-* ]]; then
+	# Resolve libusb relative to the executable even without Homebrew.
+	mkdir lib
+	usb=$(otool -L bin/openocd | awk '/libusb-1[.]0.*dylib/ {print $1}')
+	name=${usb##*/}
+	cp "$(brew --prefix libusb)/lib/$name" lib/
+	chmod u+w "lib/$name"
+	install_name_tool -id "@loader_path/$name" "lib/$name"
+	install_name_tool -change "$usb" "@executable_path/../lib/$name" bin/openocd
+	for file in "lib/$name" bin/openocd; do
+		lipo -verify_arch "${platform#macos-}" "$file"
+		codesign --force --sign - "$file"
+		codesign --verify "$file"
+		otool -L "$file"
+		if otool -L "$file" | grep -E '/opt/homebrew/|/usr/local/'; then
+			echo "Unexpected Homebrew dependency in $file" >&2
+			exit 1
+		fi
+	done
 fi
 
 # Stop before hardware initialization.

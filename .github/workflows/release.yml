@@ -26,7 +26,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=(openocd-linux-x86_64.tar.gz openocd-windows-x86_64.zip)
+          files=(
+            openocd-linux-x86_64.tar.gz
+            openocd-windows-x86_64.zip
+            openocd-macos-arm64.tar.gz
+            openocd-macos-x86_64.tar.gz
+          )
           sha256sum "${files[@]}" > SHA256SUMS
           flags=()
           if [[ $GITHUB_REF_NAME == *-* ]]; then

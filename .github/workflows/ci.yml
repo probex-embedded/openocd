@@ -21,6 +21,10 @@ jobs:
             platform: linux-x86_64
           - os: windows-2022
             platform: windows-x86_64
+          - os: macos-15
+            platform: macos-arm64
+          - os: macos-15-intel
+            platform: macos-x86_64
     runs-on: ${{ matrix.os }}
     steps:
       - name: Keep LF line endings for Autotools
@@ -38,6 +42,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential autoconf automake libtool pkg-config libusb-1.0-0-dev texinfo
 
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          brew install autoconf automake libtool pkgconf libusb texinfo
+          echo "$(brew --prefix texinfo)/bin" >> "$GITHUB_PATH"
+
       - uses: msys2/setup-msys2@v2
         if: runner.os == 'Windows'
         with:
@@ -49,8 +59,8 @@ jobs:
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-libusb
 
-      - name: Build, test and package on Linux
-        if: runner.os == 'Linux'
+      - name: Build, test and package on Linux and macOS
+        if: runner.os != 'Windows'
         run: bash .github/build.sh ${{ matrix.platform }}
 
       - name: Build, test and package on Windows
