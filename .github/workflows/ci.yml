@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+name: ProbeX CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x86_64
+          - os: windows-2022
+            platform: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Keep LF line endings for Autotools
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - name: Fetch the pinned Jim Tcl revision
+        run: git submodule update --init jimtcl
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential autoconf automake libtool pkg-config libusb-1.0-0-dev texinfo
+
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel autotools git texinfo zip
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-libusb
+
+      - name: Build, test and package on Linux
+        if: runner.os == 'Linux'
+        run: bash .github/build.sh ${{ matrix.platform }}
+
+      - name: Build, test and package on Windows
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: bash .github/build.sh ${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openocd-${{ matrix.platform }}
+          path: dist/packages/openocd-*
+          if-no-files-found: error

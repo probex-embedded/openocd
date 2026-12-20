@@ -17,6 +17,16 @@ git submodule update --init jimtcl
 make -j"$(nproc)"
 ```
 
+## CI and releases
+
+Branch pushes, pull requests and manual runs of **ProbeX CI** build Linux
+and Windows x86-64 packages. Both run JTAG and SWD configuration checks
+without hardware. Linux also runs `make check`.
+
+Push a tag such as `v1.2.3` to publish both packages and `SHA256SUMS` on
+GitHub Releases. A suffix such as `v1.2.3-rc.1` marks a prerelease.
+**Windows x86 Snapshot** provides a manual 32-bit build as an Actions artifact.
+
 ## Start a debug session
 
 Connect ProbeX to the powered target and USB. Run the local binary from the
@@ -101,6 +111,15 @@ git submodule update --init jimtcl
 ./configure --enable-internal-jimtcl --enable-probex-probe
 make -j"$(nproc)"
 ```
+
+## 持续集成与发布
+
+推送分支、提交或更新 PR、手动运行 **ProbeX CI** 时，会构建 Linux 和 Windows
+的 x86-64 软件包。两个平台都会在无硬件环境下检查 JTAG 和 SWD 配置，Linux 还会运行 `make check`。
+
+推送 `v1.2.3` 形式的标签后，工作流会将两个软件包和 `SHA256SUMS` 发布到 GitHub Releases。
+带后缀的标签（如 `v1.2.3-rc.1`）会发布为预发布版本。
+如需 Windows 32 位包，可手动运行 **Windows x86 Snapshot** 并下载 Actions 构建产物。
 
 ## 启动调试会话
 
